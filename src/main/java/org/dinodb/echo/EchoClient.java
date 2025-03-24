@@ -10,15 +10,19 @@ import io.netty.handler.logging.LoggingHandler;
 import io.netty.handler.ssl.SslContext;
 import java.security.cert.CertificateException;
 import javax.net.ssl.SSLException;
-import org.dinodb.util.ServerUtil;
+import org.dinodb.echo.util.ServerUtil;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class EchoClient {
+  private static final Logger logger = LoggerFactory.getLogger(EchoClient.class);
   static final String HOST = System.getProperty("host", "127.0.0.1");
   static final int PORT = Integer.parseInt(System.getProperty("port", "8007"));
   static final int SIZE = Integer.parseInt(System.getProperty("size", "256"));
 
   public static void main(String[] args)
       throws CertificateException, SSLException, InterruptedException {
+    logger.info("Starting Echo Client");
     SslContext sslCtx = ServerUtil.buildSslContext();
     EventLoopGroup group = new NioEventLoopGroup();
 

@@ -8,12 +8,16 @@ import io.netty.channel.socket.nio.NioServerSocketChannel;
 import io.netty.handler.logging.LogLevel;
 import io.netty.handler.logging.LoggingHandler;
 import io.netty.handler.ssl.SslContext;
-import org.dinodb.util.ServerUtil;
+import org.dinodb.echo.util.ServerUtil;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public final class EchoServer {
+  private static final Logger logger = LoggerFactory.getLogger(EchoServer.class);
   static final int PORT = Integer.parseInt(System.getProperty("port", "8007"));
 
   public static void main(String[] args) throws Exception {
+    logger.info("Starting Echo Server");
     final SslContext sslCtx = ServerUtil.buildSslContext();
 
     EventLoopGroup bossGroup = new NioEventLoopGroup(1);

@@ -1,4 +1,4 @@
-package org.dinodb.util;
+package org.dinodb.echo.util;
 
 import io.netty.handler.ssl.SslContext;
 import io.netty.handler.ssl.SslContextBuilder;
