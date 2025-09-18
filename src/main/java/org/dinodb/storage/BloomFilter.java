@@ -7,9 +7,7 @@ import java.util.BitSet;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * Bloom filter implementation for fast key existence checks
- */
+/** Bloom filter implementation for fast key existence checks */
 public class BloomFilter {
   private static final Logger logger = LoggerFactory.getLogger(BloomFilter.class);
 
@@ -32,7 +30,8 @@ public class BloomFilter {
     this.bitSet = new BitSet(bitSetSize);
 
     // Calculate optimal number of hash functions
-    this.numberOfHashFunctions = calculateNumberOfHashFunctions(expectedNumberOfElements, bitSetSize);
+    this.numberOfHashFunctions =
+        calculateNumberOfHashFunctions(expectedNumberOfElements, bitSetSize);
 
     try {
       this.md5 = MessageDigest.getInstance("MD5");
@@ -41,15 +40,20 @@ public class BloomFilter {
       throw new RuntimeException("Hash algorithms not available", e);
     }
 
-    logger.debug("BloomFilter created: bitSetSize={}, hashFunctions={}, expectedElements={}",
-        bitSetSize, numberOfHashFunctions, expectedNumberOfElements);
+    logger.debug(
+        "BloomFilter created: bitSetSize={}, hashFunctions={}, expectedElements={}",
+        bitSetSize,
+        numberOfHashFunctions,
+        expectedNumberOfElements);
   }
 
-  /**
-   * Create bloom filter from existing data
-   */
-  public BloomFilter(BitSet bitSet, int bitSetSize, int numberOfHashFunctions,
-      int expectedNumberOfElements, int actualNumberOfElements) {
+  /** Create bloom filter from existing data */
+  public BloomFilter(
+      BitSet bitSet,
+      int bitSetSize,
+      int numberOfHashFunctions,
+      int expectedNumberOfElements,
+      int actualNumberOfElements) {
     this.bitSet = bitSet;
     this.bitSetSize = bitSetSize;
     this.numberOfHashFunctions = numberOfHashFunctions;
@@ -64,9 +68,7 @@ public class BloomFilter {
     }
   }
 
-  /**
-   * Add a key to the bloom filter
-   */
+  /** Add a key to the bloom filter */
   public void add(String key) {
     byte[] keyBytes = key.getBytes();
 
@@ -81,7 +83,7 @@ public class BloomFilter {
 
   /**
    * Check if a key might be in the bloom filter
-   * 
+   *
    * @return true if key might be present, false if definitely not present
    */
   public boolean mightContain(String key) {
@@ -99,9 +101,7 @@ public class BloomFilter {
     return true; // Might be present
   }
 
-  /**
-   * Get hash for a key using different hash functions
-   */
+  /** Get hash for a key using different hash functions */
   private int getHash(byte[] keyBytes, int hashFunctionIndex) {
     // Create a unique seed for each hash function
     byte[] seed = new byte[keyBytes.length + 4];
@@ -132,9 +132,7 @@ public class BloomFilter {
     return hash;
   }
 
-  /**
-   * Calculate optimal bit set size
-   */
+  /** Calculate optimal bit set size */
   private int calculateBitSetSize(int expectedElements, double falsePositiveRate) {
     if (falsePositiveRate <= 0 || falsePositiveRate >= 1) {
       throw new IllegalArgumentException("False positive rate must be between 0 and 1");
@@ -145,18 +143,14 @@ public class BloomFilter {
     return (int) Math.ceil(m);
   }
 
-  /**
-   * Calculate optimal number of hash functions
-   */
+  /** Calculate optimal number of hash functions */
   private int calculateNumberOfHashFunctions(int expectedElements, int bitSetSize) {
     // k = (m/n) * ln(2)
     double k = (bitSetSize / (double) expectedElements) * Math.log(2);
     return Math.max(1, (int) Math.round(k));
   }
 
-  /**
-   * Get the current false positive rate
-   */
+  /** Get the current false positive rate */
   public double getCurrentFalsePositiveRate() {
     if (actualNumberOfElements == 0) {
       return 0.0;
@@ -171,44 +165,32 @@ public class BloomFilter {
     return p;
   }
 
-  /**
-   * Get the number of bits set in the filter
-   */
+  /** Get the number of bits set in the filter */
   public int getBitCount() {
     return bitSet.cardinality();
   }
 
-  /**
-   * Get the number of actual elements added
-   */
+  /** Get the number of actual elements added */
   public int getActualNumberOfElements() {
     return actualNumberOfElements;
   }
 
-  /**
-   * Get the expected number of elements
-   */
+  /** Get the expected number of elements */
   public int getExpectedNumberOfElements() {
     return expectedNumberOfElements;
   }
 
-  /**
-   * Get the bit set size
-   */
+  /** Get the bit set size */
   public int getBitSetSize() {
     return bitSetSize;
   }
 
-  /**
-   * Get the number of hash functions
-   */
+  /** Get the number of hash functions */
   public int getNumberOfHashFunctions() {
     return numberOfHashFunctions;
   }
 
-  /**
-   * Serialize the bloom filter to bytes
-   */
+  /** Serialize the bloom filter to bytes */
   public byte[] serialize() {
     ByteBuffer buffer = ByteBuffer.allocate(calculateSerializedSize());
 
@@ -226,9 +208,7 @@ public class BloomFilter {
     return buffer.array();
   }
 
-  /**
-   * Deserialize bloom filter from bytes
-   */
+  /** Deserialize bloom filter from bytes */
   public static BloomFilter deserialize(byte[] data) {
     ByteBuffer buffer = ByteBuffer.wrap(data);
 
@@ -245,13 +225,15 @@ public class BloomFilter {
 
     BitSet bitSet = BitSet.valueOf(bitSetBytes);
 
-    return new BloomFilter(bitSet, bitSetSize, numberOfHashFunctions,
-        expectedNumberOfElements, actualNumberOfElements);
+    return new BloomFilter(
+        bitSet,
+        bitSetSize,
+        numberOfHashFunctions,
+        expectedNumberOfElements,
+        actualNumberOfElements);
   }
 
-  /**
-   * Calculate serialized size
-   */
+  /** Calculate serialized size */
   private int calculateSerializedSize() {
     int size = 4 + 4 + 4 + 4; // metadata
     size += 4; // bitSetBytes length
@@ -259,16 +241,15 @@ public class BloomFilter {
     return size;
   }
 
-  /**
-   * Merge this bloom filter with another
-   */
+  /** Merge this bloom filter with another */
   public void merge(BloomFilter other) {
     if (this.bitSetSize != other.bitSetSize) {
       throw new IllegalArgumentException("Cannot merge bloom filters with different bit set sizes");
     }
 
     if (this.numberOfHashFunctions != other.numberOfHashFunctions) {
-      throw new IllegalArgumentException("Cannot merge bloom filters with different hash function counts");
+      throw new IllegalArgumentException(
+          "Cannot merge bloom filters with different hash function counts");
     }
 
     this.bitSet.or(other.bitSet);
@@ -277,9 +258,7 @@ public class BloomFilter {
     logger.debug("Merged bloom filters: total elements={}", actualNumberOfElements);
   }
 
-  /**
-   * Clear the bloom filter
-   */
+  /** Clear the bloom filter */
   public void clear() {
     bitSet.clear();
     actualNumberOfElements = 0;
@@ -287,8 +266,12 @@ public class BloomFilter {
 
   @Override
   public String toString() {
-    return String.format("BloomFilter{size=%d, hashFunctions=%d, elements=%d/%d, falsePositiveRate=%.4f}",
-        bitSetSize, numberOfHashFunctions, actualNumberOfElements,
-        expectedNumberOfElements, getCurrentFalsePositiveRate());
+    return String.format(
+        "BloomFilter{size=%d, hashFunctions=%d, elements=%d/%d, falsePositiveRate=%.4f}",
+        bitSetSize,
+        numberOfHashFunctions,
+        actualNumberOfElements,
+        expectedNumberOfElements,
+        getCurrentFalsePositiveRate());
   }
 }

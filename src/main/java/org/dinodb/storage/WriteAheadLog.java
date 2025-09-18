@@ -13,9 +13,7 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * Write-Ahead Log implementation for durability
- */
+/** Write-Ahead Log implementation for durability */
 public class WriteAheadLog {
   private static final Logger logger = LoggerFactory.getLogger(WriteAheadLog.class);
 
@@ -44,9 +42,7 @@ public class WriteAheadLog {
     logger.info("WAL initialized at: {}, current offset: {}", walFile, currentOffset);
   }
 
-  /**
-   * Append an entry to the WAL
-   */
+  /** Append an entry to the WAL */
   public long append(WALEntry entry) throws IOException {
     lock.writeLock().lock();
     try {
@@ -78,9 +74,7 @@ public class WriteAheadLog {
     }
   }
 
-  /**
-   * Read all entries from the WAL
-   */
+  /** Read all entries from the WAL */
   public List<WALEntry> readAllEntries() throws IOException {
     lock.readLock().lock();
     try {
@@ -111,8 +105,11 @@ public class WriteAheadLog {
           ByteBuffer entryBuffer = ByteBuffer.allocate(entrySize);
           bytesRead = readChannel.read(entryBuffer, position);
           if (bytesRead != entrySize) {
-            logger.warn("Incomplete entry at position {}, expected {} bytes, got {}",
-                position, entrySize, bytesRead);
+            logger.warn(
+                "Incomplete entry at position {}, expected {} bytes, got {}",
+                position,
+                entrySize,
+                bytesRead);
             break;
           }
           entryBuffer.flip();
@@ -140,9 +137,7 @@ public class WriteAheadLog {
     }
   }
 
-  /**
-   * Read entries from a specific offset
-   */
+  /** Read entries from a specific offset */
   public List<WALEntry> readEntriesFromOffset(long offset) throws IOException {
     lock.readLock().lock();
     try {
@@ -173,8 +168,11 @@ public class WriteAheadLog {
           ByteBuffer entryBuffer = ByteBuffer.allocate(entrySize);
           bytesRead = readChannel.read(entryBuffer, position);
           if (bytesRead != entrySize) {
-            logger.warn("Incomplete entry at position {}, expected {} bytes, got {}",
-                position, entrySize, bytesRead);
+            logger.warn(
+                "Incomplete entry at position {}, expected {} bytes, got {}",
+                position,
+                entrySize,
+                bytesRead);
             break;
           }
           entryBuffer.flip();
@@ -202,9 +200,7 @@ public class WriteAheadLog {
     }
   }
 
-  /**
-   * Get the current offset (for tracking purposes)
-   */
+  /** Get the current offset (for tracking purposes) */
   public long getCurrentOffset() {
     lock.readLock().lock();
     try {
@@ -214,9 +210,7 @@ public class WriteAheadLog {
     }
   }
 
-  /**
-   * Get the number of entries in the WAL
-   */
+  /** Get the number of entries in the WAL */
   public int getEntryCount() {
     lock.readLock().lock();
     try {
@@ -226,9 +220,7 @@ public class WriteAheadLog {
     }
   }
 
-  /**
-   * Clear the WAL (used after successful flush to SSTable)
-   */
+  /** Clear the WAL (used after successful flush to SSTable) */
   public void clear() throws IOException {
     lock.writeLock().lock();
     try {
@@ -241,9 +233,7 @@ public class WriteAheadLog {
     }
   }
 
-  /**
-   * Close the WAL
-   */
+  /** Close the WAL */
   public void close() throws IOException {
     lock.writeLock().lock();
     try {
@@ -259,9 +249,7 @@ public class WriteAheadLog {
     }
   }
 
-  /**
-   * Load existing entries to build offset list
-   */
+  /** Load existing entries to build offset list */
   private void loadExistingEntries() throws IOException {
     try (FileInputStream fis = new FileInputStream(walFile.toFile());
         FileChannel readChannel = fis.getChannel()) {
@@ -288,8 +276,8 @@ public class WriteAheadLog {
       }
 
       currentOffset = position;
-      logger.info("Loaded {} existing WAL entries, current offset: {}",
-          entryOffsets.size(), currentOffset);
+      logger.info(
+          "Loaded {} existing WAL entries, current offset: {}", entryOffsets.size(), currentOffset);
     }
   }
 }

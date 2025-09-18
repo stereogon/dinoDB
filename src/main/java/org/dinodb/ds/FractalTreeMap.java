@@ -3,9 +3,8 @@ package org.dinodb.ds;
 import java.util.*;
 
 /**
- * Fractal Tree Map implementation (B-tree variant)
- * This is a self-balancing tree that maintains sorted order and allows
- * efficient insertion, deletion, and lookup
+ * Fractal Tree Map implementation (B-tree variant) This is a self-balancing tree that maintains
+ * sorted order and allows efficient insertion, deletion, and lookup
  */
 public class FractalTreeMap<K extends Comparable<K>, V> extends AbstractMap<K, V> {
   private static final int MAX_KEYS_PER_NODE = 4;
@@ -354,7 +353,8 @@ public class FractalTreeMap<K extends Comparable<K>, V> extends AbstractMap<K, V
     }
   }
 
-  private void borrowFromLeftSibling(TreeNode node, TreeNode leftSibling, TreeNode parent, int parentKeyIndex) {
+  private void borrowFromLeftSibling(
+      TreeNode node, TreeNode leftSibling, TreeNode parent, int parentKeyIndex) {
     // Move key from parent to node
     K parentKey = parent.keys.get(parentKeyIndex);
     V parentValue = parent.values.get(parentKeyIndex);
@@ -375,7 +375,8 @@ public class FractalTreeMap<K extends Comparable<K>, V> extends AbstractMap<K, V
     }
   }
 
-  private void borrowFromRightSibling(TreeNode node, TreeNode rightSibling, TreeNode parent, int parentKeyIndex) {
+  private void borrowFromRightSibling(
+      TreeNode node, TreeNode rightSibling, TreeNode parent, int parentKeyIndex) {
     // Move key from parent to node
     K parentKey = parent.keys.get(parentKeyIndex);
     V parentValue = parent.values.get(parentKeyIndex);
@@ -396,7 +397,8 @@ public class FractalTreeMap<K extends Comparable<K>, V> extends AbstractMap<K, V
     }
   }
 
-  private void mergeNodes(TreeNode leftNode, TreeNode rightNode, TreeNode parent, int parentKeyIndex) {
+  private void mergeNodes(
+      TreeNode leftNode, TreeNode rightNode, TreeNode parent, int parentKeyIndex) {
     // Move key from parent to left node
     K parentKey = parent.keys.get(parentKeyIndex);
     V parentValue = parent.values.get(parentKeyIndex);
@@ -502,7 +504,8 @@ public class FractalTreeMap<K extends Comparable<K>, V> extends AbstractMap<K, V
     }
 
     // Check key count
-    if (node.keys.size() > MAX_KEYS_PER_NODE || (node != root && node.keys.size() < MIN_KEYS_PER_NODE)) {
+    if (node.keys.size() > MAX_KEYS_PER_NODE
+        || (node != root && node.keys.size() < MIN_KEYS_PER_NODE)) {
       return false;
     }
 
@@ -517,7 +520,9 @@ public class FractalTreeMap<K extends Comparable<K>, V> extends AbstractMap<K, V
     if (minKey != null && !node.keys.isEmpty() && node.keys.get(0).compareTo(minKey) <= 0) {
       return false;
     }
-    if (maxKey != null && !node.keys.isEmpty() && node.keys.get(node.keys.size() - 1).compareTo(maxKey) >= 0) {
+    if (maxKey != null
+        && !node.keys.isEmpty()
+        && node.keys.get(node.keys.size() - 1).compareTo(maxKey) >= 0) {
       return false;
     }
 

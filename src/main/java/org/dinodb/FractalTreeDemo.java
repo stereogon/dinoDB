@@ -51,7 +51,8 @@ public class FractalTreeDemo {
       String key = "key" + i;
       String removedValue = tree.remove(key);
       if (!("value" + i).equals(removedValue)) {
-        logger.error("Deletion mismatch for key {}: expected {}, got {}", key, "value" + i, removedValue);
+        logger.error(
+            "Deletion mismatch for key {}: expected {}, got {}", key, "value" + i, removedValue);
       }
     }
     logger.info("Deleted 10 entries");
@@ -90,7 +91,8 @@ public class FractalTreeDemo {
       String expectedValue = "value" + i;
       String actualValue = memtable.get(key);
       if (!expectedValue.equals(actualValue)) {
-        logger.error("Memtable mismatch for key {}: expected {}, got {}", key, expectedValue, actualValue);
+        logger.error(
+            "Memtable mismatch for key {}: expected {}, got {}", key, expectedValue, actualValue);
       }
     }
     logger.info("All memtable retrievals successful");
@@ -104,7 +106,11 @@ public class FractalTreeDemo {
       String key = "key" + i;
       String removedValue = memtable.remove(key);
       if (!("value" + i).equals(removedValue)) {
-        logger.error("Memtable deletion mismatch for key {}: expected {}, got {}", key, "value" + i, removedValue);
+        logger.error(
+            "Memtable deletion mismatch for key {}: expected {}, got {}",
+            key,
+            "value" + i,
+            removedValue);
       }
     }
     logger.info("Deleted 10 entries from memtable");

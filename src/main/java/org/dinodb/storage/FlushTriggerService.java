@@ -7,10 +7,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * Service responsible for triggering memtable flushes based on various
- * conditions
- */
+/** Service responsible for triggering memtable flushes based on various conditions */
 public class FlushTriggerService {
   private static final Logger logger = LoggerFactory.getLogger(FlushTriggerService.class);
 
@@ -34,21 +31,18 @@ public class FlushTriggerService {
     }
   }
 
-  /**
-   * Start the time-based flush scheduler
-   */
+  /** Start the time-based flush scheduler */
   private void startTimeBasedFlushScheduler() {
     scheduler.scheduleWithFixedDelay(
         this::checkTimeBasedFlush,
         config.getMemtableMaxAgeMs(),
         config.getMemtableMaxAgeMs(),
         TimeUnit.MILLISECONDS);
-    logger.info("Time-based flush scheduler started with interval: {}ms", config.getMemtableMaxAgeMs());
+    logger.info(
+        "Time-based flush scheduler started with interval: {}ms", config.getMemtableMaxAgeMs());
   }
 
-  /**
-   * Check if time-based flush is needed
-   */
+  /** Check if time-based flush is needed */
   private void checkTimeBasedFlush() {
     long currentTime = System.currentTimeMillis();
     long timeSinceLastFlush = currentTime - lastFlushTime.get();
@@ -59,39 +53,29 @@ public class FlushTriggerService {
     }
   }
 
-  /**
-   * Check if size-based flush is needed
-   */
+  /** Check if size-based flush is needed */
   public boolean shouldFlushBySize(int currentSize) {
     return currentSize >= config.getMemtableMaxSize();
   }
 
-  /**
-   * Trigger a flush
-   */
+  /** Trigger a flush */
   public void triggerFlush() {
     lastFlushTime.set(System.currentTimeMillis());
     flushCallback.triggerFlush();
   }
 
-  /**
-   * Force a flush (manual trigger)
-   */
+  /** Force a flush (manual trigger) */
   public void forceFlush() {
     logger.info("Manual flush triggered");
     triggerFlush();
   }
 
-  /**
-   * Get flush statistics
-   */
+  /** Get flush statistics */
   public long getTimeSinceLastFlush() {
     return System.currentTimeMillis() - lastFlushTime.get();
   }
 
-  /**
-   * Shutdown the flush trigger service
-   */
+  /** Shutdown the flush trigger service */
   public void shutdown() {
     scheduler.shutdown();
     try {

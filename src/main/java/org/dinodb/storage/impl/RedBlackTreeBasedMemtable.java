@@ -89,10 +89,7 @@ public class RedBlackTreeBasedMemtable<K extends Comparable<K>, V> implements Me
     }
   }
 
-  /**
-   * Get all entries in the memtable
-   * Note: This returns a snapshot of the current state
-   */
+  /** Get all entries in the memtable Note: This returns a snapshot of the current state */
   public java.util.Set<java.util.Map.Entry<K, V>> entrySet() {
     lock.readLock().lock();
     try {

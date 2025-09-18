@@ -3,9 +3,7 @@ package org.dinodb.storage;
 import java.io.Serializable;
 import java.nio.ByteBuffer;
 
-/**
- * Represents a single entry in the Write-Ahead Log (WAL)
- */
+/** Represents a single entry in the Write-Ahead Log (WAL) */
 public class WALEntry implements Serializable {
   private static final long serialVersionUID = 1L;
 
@@ -160,7 +158,8 @@ public class WALEntry implements Serializable {
 
   @Override
   public String toString() {
-    return String.format("WALEntry{op=%s, key='%s', valueLen=%d, ts=%d}",
+    return String.format(
+        "WALEntry{op=%s, key='%s', valueLen=%d, ts=%d}",
         operation, key, value != null ? value.length : 0, timestamp);
   }
 }

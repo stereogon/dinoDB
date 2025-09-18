@@ -4,9 +4,7 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
-/**
- * Database response protocol for client-server communication
- */
+/** Database response protocol for client-server communication */
 public class DatabaseResponse {
   private final DatabaseCommand.ResponseType responseType;
   private final String message;
@@ -26,7 +24,8 @@ public class DatabaseResponse {
     this(responseType, message, (byte[]) null);
   }
 
-  public DatabaseResponse(DatabaseCommand.ResponseType responseType, String message, Map<String, Object> stats) {
+  public DatabaseResponse(
+      DatabaseCommand.ResponseType responseType, String message, Map<String, Object> stats) {
     this.responseType = responseType;
     this.message = message;
     this.value = null;
@@ -34,8 +33,12 @@ public class DatabaseResponse {
     this.timestamp = System.currentTimeMillis();
   }
 
-  public DatabaseResponse(DatabaseCommand.ResponseType responseType, String message, byte[] value,
-      Map<String, Object> stats, long timestamp) {
+  public DatabaseResponse(
+      DatabaseCommand.ResponseType responseType,
+      String message,
+      byte[] value,
+      Map<String, Object> stats,
+      long timestamp) {
     this.responseType = responseType;
     this.message = message;
     this.value = value;
@@ -48,9 +51,17 @@ public class DatabaseResponse {
     int valueLength = (value != null) ? value.length : 0;
     int statsLength = (stats != null) ? serializeStats(stats).length : 0;
 
-    int totalSize = 1 + 4 + messageLength + 4 + valueLength + 4 + statsLength + 8; // response + msgLen + msg + valueLen
-                                                                                   // + value + statsLen + stats +
-                                                                                   // timestamp
+    int totalSize =
+        1
+            + 4
+            + messageLength
+            + 4
+            + valueLength
+            + 4
+            + statsLength
+            + 8; // response + msgLen + msg + valueLen
+    // + value + statsLen + stats +
+    // timestamp
 
     ByteBuffer buffer = ByteBuffer.allocate(totalSize);
 
@@ -85,7 +96,8 @@ public class DatabaseResponse {
     ByteBuffer buffer = ByteBuffer.wrap(data);
 
     // Read response type
-    DatabaseCommand.ResponseType responseType = DatabaseCommand.ResponseType.fromCode(buffer.get() & 0xFF);
+    DatabaseCommand.ResponseType responseType =
+        DatabaseCommand.ResponseType.fromCode(buffer.get() & 0xFF);
 
     // Read message
     int messageLength = buffer.getInt();
@@ -170,7 +182,8 @@ public class DatabaseResponse {
 
   @Override
   public String toString() {
-    return String.format("DatabaseResponse{type=%s, message='%s', valueLen=%d, timestamp=%d}",
+    return String.format(
+        "DatabaseResponse{type=%s, message='%s', valueLen=%d, timestamp=%d}",
         responseType, message, value != null ? value.length : 0, timestamp);
   }
 }

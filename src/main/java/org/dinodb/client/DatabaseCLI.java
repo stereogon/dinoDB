@@ -1,33 +1,30 @@
 package org.dinodb.client;
 
+import java.util.Map;
+import java.util.Scanner;
 import org.dinodb.protocol.DatabaseCommand;
 import org.dinodb.protocol.DatabaseResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.Map;
-import java.util.Scanner;
-
-/**
- * Command-line interface for DinoDB client
- */
+/** Command-line interface for DinoDB client */
 public class DatabaseCLI {
   private static final Logger logger = LoggerFactory.getLogger(DatabaseCLI.class);
-  
+
   private final DatabaseClient client;
   private final Scanner scanner;
   private boolean running = true;
-  
+
   public DatabaseCLI(String host, int port) {
     this.client = new DatabaseClient(host, port);
     this.scanner = new Scanner(System.in);
   }
-  
+
   public void start() {
     try {
       // Connect to server
       client.connect();
-      
+
       // Test connection
       DatabaseResponse pingResponse = client.ping().get();
       if (pingResponse.getResponseType() == DatabaseCommand.ResponseType.SUCCESS) {
@@ -37,19 +34,19 @@ public class DatabaseCLI {
         System.err.println("Failed to connect to server: " + pingResponse.getMessage());
         return;
       }
-      
+
       // Main command loop
       while (running) {
         System.out.print("dinodb> ");
         String input = scanner.nextLine().trim();
-        
+
         if (input.isEmpty()) {
           continue;
         }
-        
+
         String[] parts = input.split("\\s+", 3);
         String command = parts[0].toLowerCase();
-        
+
         try {
           switch (command) {
             case "help":
@@ -92,7 +89,7 @@ public class DatabaseCLI {
           logger.error("Error executing command: " + command, e);
         }
       }
-      
+
     } catch (Exception e) {
       System.err.println("Failed to start CLI: " + e.getMessage());
       logger.error("Failed to start CLI", e);
@@ -101,7 +98,7 @@ public class DatabaseCLI {
       scanner.close();
     }
   }
-  
+
   private void printHelp() {
     System.out.println("Available commands:");
     System.out.println("  put <key> <value>     - Store a key-value pair");
@@ -115,30 +112,30 @@ public class DatabaseCLI {
     System.out.println("  help                  - Show this help message");
     System.out.println("  quit/exit             - Exit the client");
   }
-  
+
   private void handlePut(String[] parts) throws Exception {
     if (parts.length < 3) {
       System.err.println("Usage: put <key> <value>");
       return;
     }
-    
+
     String key = parts[1];
     String value = parts[2];
     byte[] valueBytes = value.getBytes("UTF-8");
-    
+
     DatabaseResponse response = client.put(key, valueBytes).get();
     printResponse(response);
   }
-  
+
   private void handleGet(String[] parts) throws Exception {
     if (parts.length < 2) {
       System.err.println("Usage: get <key>");
       return;
     }
-    
+
     String key = parts[1];
     DatabaseResponse response = client.get(key).get();
-    
+
     if (response.getResponseType() == DatabaseCommand.ResponseType.FOUND) {
       String value = new String(response.getValue(), "UTF-8");
       System.out.println("Value: " + value);
@@ -146,27 +143,27 @@ public class DatabaseCLI {
       printResponse(response);
     }
   }
-  
+
   private void handleDelete(String[] parts) throws Exception {
     if (parts.length < 2) {
       System.err.println("Usage: delete <key>");
       return;
     }
-    
+
     String key = parts[1];
     DatabaseResponse response = client.delete(key).get();
     printResponse(response);
   }
-  
+
   private void handleContains(String[] parts) throws Exception {
     if (parts.length < 2) {
       System.err.println("Usage: contains <key>");
       return;
     }
-    
+
     String key = parts[1];
     DatabaseResponse response = client.contains(key).get();
-    
+
     if (response.getResponseType() == DatabaseCommand.ResponseType.FOUND) {
       System.out.println("Key '" + key + "' exists");
     } else if (response.getResponseType() == DatabaseCommand.ResponseType.NOT_FOUND) {
@@ -175,10 +172,10 @@ public class DatabaseCLI {
       printResponse(response);
     }
   }
-  
+
   private void handleSize() throws Exception {
     DatabaseResponse response = client.size().get();
-    
+
     if (response.getResponseType() == DatabaseCommand.ResponseType.SUCCESS) {
       System.out.println(response.getMessage());
       if (response.getStats() != null) {
@@ -188,11 +185,11 @@ public class DatabaseCLI {
       printResponse(response);
     }
   }
-  
+
   private void handleClear() throws Exception {
     System.out.print("Are you sure you want to clear the database? (y/N): ");
     String confirmation = scanner.nextLine().trim().toLowerCase();
-    
+
     if (confirmation.equals("y") || confirmation.equals("yes")) {
       DatabaseResponse response = client.clear().get();
       printResponse(response);
@@ -200,10 +197,10 @@ public class DatabaseCLI {
       System.out.println("Clear operation cancelled.");
     }
   }
-  
+
   private void handleStats() throws Exception {
     DatabaseResponse response = client.stats().get();
-    
+
     if (response.getResponseType() == DatabaseCommand.ResponseType.SUCCESS) {
       System.out.println(response.getMessage());
       if (response.getStats() != null) {
@@ -213,33 +210,33 @@ public class DatabaseCLI {
       printResponse(response);
     }
   }
-  
+
   private void handlePing() throws Exception {
     DatabaseResponse response = client.ping().get();
     printResponse(response);
   }
-  
+
   private void handleQuit() throws Exception {
     DatabaseResponse response = client.quit().get();
     printResponse(response);
     running = false;
   }
-  
+
   private void printResponse(DatabaseResponse response) {
     System.out.println("[" + response.getResponseType() + "] " + response.getMessage());
   }
-  
+
   private void printStats(Map<String, Object> stats) {
     System.out.println("Database Statistics:");
     for (Map.Entry<String, Object> entry : stats.entrySet()) {
       System.out.println("  " + entry.getKey() + ": " + entry.getValue());
     }
   }
-  
+
   public static void main(String[] args) {
     String host = "localhost";
     int port = 8080;
-    
+
     // Parse command line arguments
     if (args.length > 0) {
       host = args[0];
@@ -252,10 +249,10 @@ public class DatabaseCLI {
         System.exit(1);
       }
     }
-    
+
     System.out.println("DinoDB Client");
     System.out.println("Connecting to " + host + ":" + port);
-    
+
     DatabaseCLI cli = new DatabaseCLI(host, port);
     cli.start();
   }

@@ -1,8 +1,6 @@
 package org.dinodb.storage;
 
-/**
- * Configuration class for LSM Tree settings
- */
+/** Configuration class for LSM Tree settings */
 public class LSMConfig {
   // Memtable settings
   private final int memtableMaxSize;

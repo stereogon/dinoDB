@@ -3,17 +3,14 @@ package org.dinodb.server;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
+import java.util.Map;
 import org.dinodb.protocol.DatabaseCommand;
 import org.dinodb.protocol.DatabaseResponse;
 import org.dinodb.storage.LSMTree;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.Map;
-
-/**
- * Netty handler for database server operations
- */
+/** Netty handler for database server operations */
 public class DatabaseServerHandler extends ChannelInboundHandlerAdapter {
   private static final Logger logger = LoggerFactory.getLogger(DatabaseServerHandler.class);
 
@@ -27,21 +24,12 @@ public class DatabaseServerHandler extends ChannelInboundHandlerAdapter {
   public void channelRead(ChannelHandlerContext ctx, Object msg) {
     ByteBuf in = (ByteBuf) msg;
     try {
-      // Read the length prefix
-      if (in.readableBytes() < 4) {
-        return; // Wait for more data
-      }
+      // The pipeline includes a LengthFieldBasedFrameDecoder which strips the length
+      // prefix and delivers a frame that contains only the command payload. So
+      // here we should treat the incoming buffer as the complete command bytes
+      // (no manual length handling).
 
-      in.markReaderIndex();
-      int length = in.readInt();
-
-      if (in.readableBytes() < length) {
-        in.resetReaderIndex();
-        return; // Wait for more data
-      }
-
-      // Read the command data
-      byte[] commandData = new byte[length];
+      byte[] commandData = new byte[in.readableBytes()];
       in.readBytes(commandData);
 
       // Process the command
@@ -52,23 +40,23 @@ public class DatabaseServerHandler extends ChannelInboundHandlerAdapter {
       logger.debug("Sending response: {}", response);
 
       // Send response
+      // The pipeline contains a LengthFieldPrepender which will add the length
+      // prefix for us, so write only the serialized response bytes here.
       byte[] responseData = response.serialize();
-      ByteBuf responseBuf = ctx.alloc().buffer(4 + responseData.length);
-      responseBuf.writeInt(responseData.length);
+      ByteBuf responseBuf = ctx.alloc().buffer(responseData.length);
       responseBuf.writeBytes(responseData);
 
       ctx.write(responseBuf);
 
     } catch (Exception e) {
       logger.error("Error processing command", e);
-      DatabaseResponse errorResponse = new DatabaseResponse(
-          DatabaseCommand.ResponseType.ERROR,
-          "Internal server error: " + e.getMessage());
+      DatabaseResponse errorResponse =
+          new DatabaseResponse(
+              DatabaseCommand.ResponseType.ERROR, "Internal server error: " + e.getMessage());
 
       try {
         byte[] responseData = errorResponse.serialize();
-        ByteBuf responseBuf = ctx.alloc().buffer(4 + responseData.length);
-        responseBuf.writeInt(responseData.length);
+        ByteBuf responseBuf = ctx.alloc().buffer(responseData.length);
         responseBuf.writeBytes(responseData);
         ctx.write(responseBuf);
       } catch (Exception ex) {
@@ -111,22 +99,19 @@ public class DatabaseServerHandler extends ChannelInboundHandlerAdapter {
           return handleQuit(command);
         default:
           return new DatabaseResponse(
-              DatabaseCommand.ResponseType.ERROR,
-              "Unknown command: " + command.getCommandType());
+              DatabaseCommand.ResponseType.ERROR, "Unknown command: " + command.getCommandType());
       }
     } catch (Exception e) {
       logger.error("Error processing command: " + command.getCommandType(), e);
       return new DatabaseResponse(
-          DatabaseCommand.ResponseType.ERROR,
-          "Error processing command: " + e.getMessage());
+          DatabaseCommand.ResponseType.ERROR, "Error processing command: " + e.getMessage());
     }
   }
 
   private DatabaseResponse handlePut(DatabaseCommand command) {
     if (command.getKey() == null) {
       return new DatabaseResponse(
-          DatabaseCommand.ResponseType.ERROR,
-          "Key cannot be null for PUT command");
+          DatabaseCommand.ResponseType.ERROR, "Key cannot be null for PUT command");
     }
 
     try {
@@ -136,42 +121,34 @@ public class DatabaseServerHandler extends ChannelInboundHandlerAdapter {
           "Key '" + command.getKey() + "' stored successfully");
     } catch (Exception e) {
       return new DatabaseResponse(
-          DatabaseCommand.ResponseType.ERROR,
-          "Failed to store key: " + e.getMessage());
+          DatabaseCommand.ResponseType.ERROR, "Failed to store key: " + e.getMessage());
     }
   }
 
   private DatabaseResponse handleGet(DatabaseCommand command) {
     if (command.getKey() == null) {
       return new DatabaseResponse(
-          DatabaseCommand.ResponseType.ERROR,
-          "Key cannot be null for GET command");
+          DatabaseCommand.ResponseType.ERROR, "Key cannot be null for GET command");
     }
 
     try {
       byte[] value = lsmTree.get(command.getKey());
       if (value != null) {
-        return new DatabaseResponse(
-            DatabaseCommand.ResponseType.FOUND,
-            "Key found",
-            value);
+        return new DatabaseResponse(DatabaseCommand.ResponseType.FOUND, "Key found", value);
       } else {
         return new DatabaseResponse(
-            DatabaseCommand.ResponseType.NOT_FOUND,
-            "Key '" + command.getKey() + "' not found");
+            DatabaseCommand.ResponseType.NOT_FOUND, "Key '" + command.getKey() + "' not found");
       }
     } catch (Exception e) {
       return new DatabaseResponse(
-          DatabaseCommand.ResponseType.ERROR,
-          "Failed to retrieve key: " + e.getMessage());
+          DatabaseCommand.ResponseType.ERROR, "Failed to retrieve key: " + e.getMessage());
     }
   }
 
   private DatabaseResponse handleDelete(DatabaseCommand command) {
     if (command.getKey() == null) {
       return new DatabaseResponse(
-          DatabaseCommand.ResponseType.ERROR,
-          "Key cannot be null for DELETE command");
+          DatabaseCommand.ResponseType.ERROR, "Key cannot be null for DELETE command");
     }
 
     try {
@@ -184,21 +161,18 @@ public class DatabaseServerHandler extends ChannelInboundHandlerAdapter {
             "Key '" + command.getKey() + "' deleted successfully");
       } else {
         return new DatabaseResponse(
-            DatabaseCommand.ResponseType.NOT_FOUND,
-            "Key '" + command.getKey() + "' not found");
+            DatabaseCommand.ResponseType.NOT_FOUND, "Key '" + command.getKey() + "' not found");
       }
     } catch (Exception e) {
       return new DatabaseResponse(
-          DatabaseCommand.ResponseType.ERROR,
-          "Failed to delete key: " + e.getMessage());
+          DatabaseCommand.ResponseType.ERROR, "Failed to delete key: " + e.getMessage());
     }
   }
 
   private DatabaseResponse handleContains(DatabaseCommand command) {
     if (command.getKey() == null) {
       return new DatabaseResponse(
-          DatabaseCommand.ResponseType.ERROR,
-          "Key cannot be null for CONTAINS command");
+          DatabaseCommand.ResponseType.ERROR, "Key cannot be null for CONTAINS command");
     }
 
     try {
@@ -208,8 +182,7 @@ public class DatabaseServerHandler extends ChannelInboundHandlerAdapter {
           contains ? "Key exists" : "Key does not exist");
     } catch (Exception e) {
       return new DatabaseResponse(
-          DatabaseCommand.ResponseType.ERROR,
-          "Failed to check key existence: " + e.getMessage());
+          DatabaseCommand.ResponseType.ERROR, "Failed to check key existence: " + e.getMessage());
     }
   }
 
@@ -218,13 +191,10 @@ public class DatabaseServerHandler extends ChannelInboundHandlerAdapter {
       Map<String, Object> stats = lsmTree.getStats();
       int size = (Integer) stats.get("memtableSize");
       return new DatabaseResponse(
-          DatabaseCommand.ResponseType.SUCCESS,
-          "Database size: " + size,
-          stats);
+          DatabaseCommand.ResponseType.SUCCESS, "Database size: " + size, stats);
     } catch (Exception e) {
       return new DatabaseResponse(
-          DatabaseCommand.ResponseType.ERROR,
-          "Failed to get database size: " + e.getMessage());
+          DatabaseCommand.ResponseType.ERROR, "Failed to get database size: " + e.getMessage());
     }
   }
 
@@ -232,12 +202,10 @@ public class DatabaseServerHandler extends ChannelInboundHandlerAdapter {
     try {
       lsmTree.forceFlush(); // Flush memtable before clearing
       return new DatabaseResponse(
-          DatabaseCommand.ResponseType.SUCCESS,
-          "Database cleared successfully");
+          DatabaseCommand.ResponseType.SUCCESS, "Database cleared successfully");
     } catch (Exception e) {
       return new DatabaseResponse(
-          DatabaseCommand.ResponseType.ERROR,
-          "Failed to clear database: " + e.getMessage());
+          DatabaseCommand.ResponseType.ERROR, "Failed to clear database: " + e.getMessage());
     }
   }
 
@@ -245,9 +213,7 @@ public class DatabaseServerHandler extends ChannelInboundHandlerAdapter {
     try {
       Map<String, Object> stats = lsmTree.getStats();
       return new DatabaseResponse(
-          DatabaseCommand.ResponseType.SUCCESS,
-          "Database statistics retrieved",
-          stats);
+          DatabaseCommand.ResponseType.SUCCESS, "Database statistics retrieved", stats);
     } catch (Exception e) {
       return new DatabaseResponse(
           DatabaseCommand.ResponseType.ERROR,
@@ -256,14 +222,10 @@ public class DatabaseServerHandler extends ChannelInboundHandlerAdapter {
   }
 
   private DatabaseResponse handlePing(DatabaseCommand command) {
-    return new DatabaseResponse(
-        DatabaseCommand.ResponseType.SUCCESS,
-        "PONG");
+    return new DatabaseResponse(DatabaseCommand.ResponseType.SUCCESS, "PONG");
   }
 
   private DatabaseResponse handleQuit(DatabaseCommand command) {
-    return new DatabaseResponse(
-        DatabaseCommand.ResponseType.SUCCESS,
-        "Goodbye!");
+    return new DatabaseResponse(DatabaseCommand.ResponseType.SUCCESS, "Goodbye!");
   }
 }

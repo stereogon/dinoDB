@@ -36,12 +36,15 @@ public class Main {
 
   private static void printUsage() {
     System.out.println("Usage:");
-    System.out.println("  java -jar dinodb.jar server [dataDir] [port]     - Start database server");
-    System.out.println("  java -jar dinodb.jar client [host] [port]         - Start database client");
+    System.out.println(
+        "  java -jar dinodb.jar server [dataDir] [port]     - Start database server");
+    System.out.println(
+        "  java -jar dinodb.jar client [host] [port]         - Start database client");
     System.out.println("  java -jar dinodb.jar demo                         - Run demo mode");
     System.out.println();
     System.out.println("Examples:");
-    System.out.println("  java -jar dinodb.jar server data 8080            - Start server on port 8080");
+    System.out.println(
+        "  java -jar dinodb.jar server data 8080            - Start server on port 8080");
     System.out.println("  java -jar dinodb.jar client localhost 8080       - Connect to server");
     System.out.println("  java -jar dinodb.jar demo                         - Run embedded demo");
   }
@@ -54,17 +57,18 @@ public class Main {
       }
 
       // Create default configuration
-      org.dinodb.storage.LSMConfig config = org.dinodb.storage.LSMConfig.builder()
-          .memtableMaxSize(1000)
-          .memtableMaxAgeMs(300000) // 5 minutes
-          .enableTimeBasedFlush(true)
-          .maxSSTablesL0(4)
-          .maxSSTablesL1(10)
-          .maxSSTablesL2(20)
-          .enableCompaction(true)
-          .compactionIntervalMs(60000) // 1 minute
-          .maxCompactionThreads(2)
-          .build();
+      org.dinodb.storage.LSMConfig config =
+          org.dinodb.storage.LSMConfig.builder()
+              .memtableMaxSize(1000)
+              .memtableMaxAgeMs(300000) // 5 minutes
+              .enableTimeBasedFlush(true)
+              .maxSSTablesL0(4)
+              .maxSSTablesL1(10)
+              .maxSSTablesL2(20)
+              .enableCompaction(true)
+              .compactionIntervalMs(60000) // 1 minute
+              .maxCompactionThreads(2)
+              .build();
 
       DatabaseServer server = new DatabaseServer(dataDir, config);
       server.start();

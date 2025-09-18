@@ -12,9 +12,7 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * SSTable (Sorted String Table) implementation with index
- */
+/** SSTable (Sorted String Table) implementation with index */
 public class SSTable {
   private static final Logger logger = LoggerFactory.getLogger(SSTable.class);
 
@@ -33,9 +31,7 @@ public class SSTable {
     this.sequenceNumber = sequenceNumber;
   }
 
-  /**
-   * Write entries to SSTable and build index
-   */
+  /** Write entries to SSTable and build index */
   public void writeEntries(List<SSTableEntry> entries) throws IOException {
     lock.writeLock().lock();
     try {
@@ -88,16 +84,18 @@ public class SSTable {
       // Save bloom filter
       saveBloomFilter();
 
-      logger.info("Written {} entries to SSTable {}/{} with bloom filter", entries.size(), level, sequenceNumber);
+      logger.info(
+          "Written {} entries to SSTable {}/{} with bloom filter",
+          entries.size(),
+          level,
+          sequenceNumber);
 
     } finally {
       lock.writeLock().unlock();
     }
   }
 
-  /**
-   * Read an entry by key using index
-   */
+  /** Read an entry by key using index */
   public SSTableEntry readEntry(String key) throws IOException {
     lock.readLock().lock();
     try {
@@ -140,9 +138,7 @@ public class SSTable {
     }
   }
 
-  /**
-   * Read all entries from SSTable
-   */
+  /** Read all entries from SSTable */
   public List<SSTableEntry> readAllEntries() throws IOException {
     lock.readLock().lock();
     try {
@@ -172,8 +168,11 @@ public class SSTable {
           byte[] entryData = new byte[entrySize];
           bytesRead = fis.read(entryData);
           if (bytesRead != entrySize) {
-            logger.warn("Incomplete entry at position {}, expected {} bytes, got {}",
-                position, entrySize, bytesRead);
+            logger.warn(
+                "Incomplete entry at position {}, expected {} bytes, got {}",
+                position,
+                entrySize,
+                bytesRead);
             break;
           }
 
@@ -192,9 +191,7 @@ public class SSTable {
     }
   }
 
-  /**
-   * Load index from disk
-   */
+  /** Load index from disk */
   public void loadIndex() throws IOException {
     lock.writeLock().lock();
     try {
@@ -228,9 +225,7 @@ public class SSTable {
     }
   }
 
-  /**
-   * Get all keys in this SSTable
-   */
+  /** Get all keys in this SSTable */
   public Set<String> getKeys() {
     lock.readLock().lock();
     try {
@@ -240,9 +235,7 @@ public class SSTable {
     }
   }
 
-  /**
-   * Check if this SSTable contains a key
-   */
+  /** Check if this SSTable contains a key */
   public boolean containsKey(String key) {
     lock.readLock().lock();
     try {
@@ -252,9 +245,7 @@ public class SSTable {
     }
   }
 
-  /**
-   * Get the number of entries in this SSTable
-   */
+  /** Get the number of entries in this SSTable */
   public int getEntryCount() {
     lock.readLock().lock();
     try {
@@ -264,9 +255,7 @@ public class SSTable {
     }
   }
 
-  /**
-   * Get file size
-   */
+  /** Get file size */
   public long getFileSize() throws IOException {
     lock.readLock().lock();
     try {
@@ -276,9 +265,7 @@ public class SSTable {
     }
   }
 
-  /**
-   * Delete the SSTable files
-   */
+  /** Delete the SSTable files */
   public void delete() throws IOException {
     lock.writeLock().lock();
     try {
@@ -375,9 +362,7 @@ public class SSTable {
     return 4 + entry.getKey().getBytes().length + 8 + 4; // keyLength + key + offset + size
   }
 
-  /**
-   * Save bloom filter to disk
-   */
+  /** Save bloom filter to disk */
   private void saveBloomFilter() throws IOException {
     if (bloomFilter == null) {
       return;
@@ -393,9 +378,7 @@ public class SSTable {
     logger.debug("Saved bloom filter for SSTable {}/{}", level, sequenceNumber);
   }
 
-  /**
-   * Load bloom filter from disk
-   */
+  /** Load bloom filter from disk */
   private void loadBloomFilter() throws IOException {
     String bloomFilterPath = dataFile.toString().replace(".data", ".bloom");
     Path bloomFile = Paths.get(bloomFilterPath);
@@ -415,9 +398,7 @@ public class SSTable {
     }
   }
 
-  /**
-   * Get bloom filter statistics
-   */
+  /** Get bloom filter statistics */
   public Map<String, Object> getBloomFilterStats() {
     if (bloomFilter == null) {
       return Map.of("present", false);

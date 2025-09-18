@@ -2,9 +2,7 @@ package org.dinodb.storage;
 
 import java.io.Serializable;
 
-/**
- * Represents an index entry pointing to a key in an SSTable
- */
+/** Represents an index entry pointing to a key in an SSTable */
 public class IndexEntry implements Serializable {
   private static final long serialVersionUID = 1L;
 

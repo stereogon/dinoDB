@@ -10,15 +10,13 @@ import io.netty.handler.codec.LengthFieldPrepender;
 import io.netty.handler.logging.LogLevel;
 import io.netty.handler.logging.LoggingHandler;
 import io.netty.handler.ssl.SslContext;
+import org.dinodb.echo.util.ServerUtil;
 import org.dinodb.storage.LSMConfig;
 import org.dinodb.storage.LSMTree;
-import org.dinodb.echo.util.ServerUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * Netty-based database server
- */
+/** Netty-based database server */
 public class DatabaseServer {
   private static final Logger logger = LoggerFactory.getLogger(DatabaseServer.class);
   static final int PORT = Integer.parseInt(System.getProperty("port", "8080"));
@@ -54,24 +52,27 @@ public class DatabaseServer {
           .channel(NioServerSocketChannel.class)
           .option(ChannelOption.SO_BACKLOG, 100)
           .handler(new LoggingHandler(LogLevel.INFO))
-          .childHandler(new ChannelInitializer<SocketChannel>() {
-            @Override
-            protected void initChannel(SocketChannel ch) throws Exception {
-              ChannelPipeline p = ch.pipeline();
+          .childHandler(
+              new ChannelInitializer<SocketChannel>() {
+                @Override
+                protected void initChannel(SocketChannel ch) throws Exception {
+                  ChannelPipeline p = ch.pipeline();
 
-              // Add SSL handler if SSL is enabled
-              if (sslCtx != null) {
-                p.addLast(sslCtx.newHandler(ch.alloc()));
-              }
+                  // Add SSL handler if SSL is enabled
+                  if (sslCtx != null) {
+                    p.addLast(sslCtx.newHandler(ch.alloc()));
+                  }
 
-              // Add length field decoder/encoder for message framing
-              p.addLast(new LengthFieldBasedFrameDecoder(1024 * 1024, 0, 4, 0, 4)); // Max 1MB messages
-              p.addLast(new LengthFieldPrepender(4));
+                  // Add length field decoder/encoder for message framing
+                  p.addLast(
+                      new LengthFieldBasedFrameDecoder(
+                          1024 * 1024, 0, 4, 0, 4)); // Max 1MB messages
+                  p.addLast(new LengthFieldPrepender(4));
 
-              // Add our database handler
-              p.addLast(new DatabaseServerHandler(lsmTree));
-            }
-          });
+                  // Add our database handler
+                  p.addLast(new DatabaseServerHandler(lsmTree));
+                }
+              });
 
       // Start the server
       ChannelFuture f = b.bind(PORT).sync();
@@ -137,17 +138,18 @@ public class DatabaseServer {
     // Default configuration
     String dataDir = System.getProperty("dataDir", "data");
 
-    LSMConfig config = LSMConfig.builder()
-        .memtableMaxSize(1000)
-        .memtableMaxAgeMs(300000) // 5 minutes
-        .enableTimeBasedFlush(true)
-        .maxSSTablesL0(4)
-        .maxSSTablesL1(10)
-        .maxSSTablesL2(20)
-        .enableCompaction(true)
-        .compactionIntervalMs(60000) // 1 minute
-        .maxCompactionThreads(2)
-        .build();
+    LSMConfig config =
+        LSMConfig.builder()
+            .memtableMaxSize(1000)
+            .memtableMaxAgeMs(300000) // 5 minutes
+            .enableTimeBasedFlush(true)
+            .maxSSTablesL0(4)
+            .maxSSTablesL1(10)
+            .maxSSTablesL2(20)
+            .enableCompaction(true)
+            .compactionIntervalMs(60000) // 1 minute
+            .maxCompactionThreads(2)
+            .build();
 
     // Override with command line arguments
     if (args.length > 0) {
@@ -161,10 +163,13 @@ public class DatabaseServer {
     DatabaseServer server = new DatabaseServer(dataDir, config);
 
     // Add shutdown hook
-    Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-      logger.info("Shutdown hook triggered");
-      server.stop();
-    }));
+    Runtime.getRuntime()
+        .addShutdownHook(
+            new Thread(
+                () -> {
+                  logger.info("Shutdown hook triggered");
+                  server.stop();
+                }));
 
     // Start the server
     server.start();

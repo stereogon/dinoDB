@@ -1,13 +1,13 @@
 package org.dinodb.storage;
 
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.AfterEach;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class LSMTreeTest {
   private LSMTree lsmTree;
@@ -19,13 +19,14 @@ public class LSMTreeTest {
     if (Files.exists(Paths.get(testDataDir))) {
       Files.walk(Paths.get(testDataDir))
           .sorted((a, b) -> b.compareTo(a))
-          .forEach(path -> {
-            try {
-              Files.delete(path);
-            } catch (IOException e) {
-              // Ignore
-            }
-          });
+          .forEach(
+              path -> {
+                try {
+                  Files.delete(path);
+                } catch (IOException e) {
+                  // Ignore
+                }
+              });
     }
 
     lsmTree = new LSMTree(testDataDir, 10); // Small memtable for testing

@@ -1,11 +1,11 @@
 package org.dinodb.storage.impl;
 
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.BeforeEach;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.Map;
 import java.util.Set;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class FractalTreeBasedMemtableTest {
   private FractalTreeBasedMemtable<String, String> memtable;
@@ -68,9 +68,12 @@ public class FractalTreeBasedMemtableTest {
     Set<Map.Entry<String, String>> entries = memtable.entrySet();
     assertEquals(3, entries.size());
 
-    assertTrue(entries.stream().anyMatch(e -> e.getKey().equals("key1") && e.getValue().equals("value1")));
-    assertTrue(entries.stream().anyMatch(e -> e.getKey().equals("key2") && e.getValue().equals("value2")));
-    assertTrue(entries.stream().anyMatch(e -> e.getKey().equals("key3") && e.getValue().equals("value3")));
+    assertTrue(
+        entries.stream().anyMatch(e -> e.getKey().equals("key1") && e.getValue().equals("value1")));
+    assertTrue(
+        entries.stream().anyMatch(e -> e.getKey().equals("key2") && e.getValue().equals("value2")));
+    assertTrue(
+        entries.stream().anyMatch(e -> e.getKey().equals("key3") && e.getValue().equals("value3")));
   }
 
   @Test
@@ -83,9 +86,11 @@ public class FractalTreeBasedMemtableTest {
     assertEquals(100, memtable.size());
 
     // Try to add one more - should throw exception
-    assertThrows(IllegalStateException.class, () -> {
-      memtable.put("key100", "value100");
-    });
+    assertThrows(
+        IllegalStateException.class,
+        () -> {
+          memtable.put("key100", "value100");
+        });
   }
 
   @Test
@@ -145,13 +150,15 @@ public class FractalTreeBasedMemtableTest {
 
     for (int i = 0; i < 10; i++) {
       final int threadId = i;
-      threads[i] = new Thread(() -> {
-        for (int j = 0; j < 10; j++) {
-          String key = "key" + threadId + "_" + j;
-          String value = "value" + threadId + "_" + j;
-          memtable.put(key, value);
-        }
-      });
+      threads[i] =
+          new Thread(
+              () -> {
+                for (int j = 0; j < 10; j++) {
+                  String key = "key" + threadId + "_" + j;
+                  String value = "value" + threadId + "_" + j;
+                  memtable.put(key, value);
+                }
+              });
     }
 
     // Start all threads

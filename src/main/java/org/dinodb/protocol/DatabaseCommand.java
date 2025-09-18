@@ -3,9 +3,7 @@ package org.dinodb.protocol;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 
-/**
- * Database command protocol for client-server communication
- */
+/** Database command protocol for client-server communication */
 public class DatabaseCommand {
   public enum CommandType {
     PUT(1),
@@ -88,8 +86,9 @@ public class DatabaseCommand {
     int keyLength = (key != null) ? key.getBytes(StandardCharsets.UTF_8).length : 0;
     int valueLength = (value != null) ? value.length : 0;
 
-    int totalSize = 1 + 4 + 4 + keyLength + 4 + valueLength + 8; // command + keyLen + key + valueLen + value +
-                                                                 // timestamp
+    int totalSize =
+        1 + 4 + 4 + keyLength + 4 + valueLength + 8; // command + keyLen + key + valueLen + value +
+    // timestamp
 
     ByteBuffer buffer = ByteBuffer.allocate(totalSize);
 
@@ -162,7 +161,8 @@ public class DatabaseCommand {
 
   @Override
   public String toString() {
-    return String.format("DatabaseCommand{type=%s, key='%s', valueLen=%d, timestamp=%d}",
+    return String.format(
+        "DatabaseCommand{type=%s, key='%s', valueLen=%d, timestamp=%d}",
         commandType, key, value != null ? value.length : 0, timestamp);
   }
 }

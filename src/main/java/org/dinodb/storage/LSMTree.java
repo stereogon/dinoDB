@@ -10,9 +10,7 @@ import org.dinodb.storage.impl.RedBlackTreeBasedMemtable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * Core LSM Tree implementation
- */
+/** Core LSM Tree implementation */
 public class LSMTree {
   private static final Logger logger = LoggerFactory.getLogger(LSMTree.class);
 
@@ -45,9 +43,7 @@ public class LSMTree {
     initialize();
   }
 
-  /**
-   * Initialize the LSM Tree
-   */
+  /** Initialize the LSM Tree */
   private void initialize() {
     try {
       // Create data directory
@@ -75,9 +71,7 @@ public class LSMTree {
     }
   }
 
-  /**
-   * Put a key-value pair
-   */
+  /** Put a key-value pair */
   public void put(String key, byte[] value) {
     try {
       // Create WAL entry
@@ -98,9 +92,7 @@ public class LSMTree {
     }
   }
 
-  /**
-   * Get a value by key
-   */
+  /** Get a value by key */
   public byte[] get(String key) {
     try {
       // First check memtable
@@ -131,9 +123,7 @@ public class LSMTree {
     }
   }
 
-  /**
-   * Delete a key
-   */
+  /** Delete a key */
   public void delete(String key) {
     try {
       // Create WAL entry for deletion
@@ -154,16 +144,12 @@ public class LSMTree {
     }
   }
 
-  /**
-   * Check if key exists
-   */
+  /** Check if key exists */
   public boolean containsKey(String key) {
     return get(key) != null;
   }
 
-  /**
-   * Flush memtable to SSTable
-   */
+  /** Flush memtable to SSTable */
   public void flushMemtable() {
     try {
       logger.info("Flushing memtable to SSTable");
@@ -175,7 +161,8 @@ public class LSMTree {
         byte[] value = entry.getValue();
         boolean isDeleted = (value == null);
 
-        SSTableEntry sstableEntry = new SSTableEntry(key, value, System.currentTimeMillis(), isDeleted);
+        SSTableEntry sstableEntry =
+            new SSTableEntry(key, value, System.currentTimeMillis(), isDeleted);
         entries.add(sstableEntry);
       }
 
@@ -207,9 +194,7 @@ public class LSMTree {
     }
   }
 
-  /**
-   * Recover memtable from WAL on startup
-   */
+  /** Recover memtable from WAL on startup */
   private void recoverMemtableFromWAL() {
     try {
       List<WALEntry> entries = wal.readAllEntries();
@@ -231,9 +216,7 @@ public class LSMTree {
     }
   }
 
-  /**
-   * Load existing SSTables on startup
-   */
+  /** Load existing SSTables on startup */
   public void loadExistingSSTables() {
     try {
       for (String level : Arrays.asList("L0", "L1", "L2")) {
@@ -241,20 +224,21 @@ public class LSMTree {
         if (Files.exists(levelDir)) {
           Files.list(levelDir)
               .filter(path -> path.toString().endsWith(".data"))
-              .forEach(dataFile -> {
-                try {
-                  String indexFile = dataFile.toString().replace(".data", ".index");
-                  int seqNum = extractSequenceNumber(dataFile.getFileName().toString());
+              .forEach(
+                  dataFile -> {
+                    try {
+                      String indexFile = dataFile.toString().replace(".data", ".index");
+                      int seqNum = extractSequenceNumber(dataFile.getFileName().toString());
 
-                  SSTable sstable = new SSTable(dataFile.toString(), indexFile, level, seqNum);
-                  sstable.loadIndex();
-                  levels.get(level).add(sstable);
+                      SSTable sstable = new SSTable(dataFile.toString(), indexFile, level, seqNum);
+                      sstable.loadIndex();
+                      levels.get(level).add(sstable);
 
-                  logger.info("Loaded SSTable {}/{}", level, seqNum);
-                } catch (IOException e) {
-                  logger.error("Failed to load SSTable: {}", dataFile, e);
-                }
-              });
+                      logger.info("Loaded SSTable {}/{}", level, seqNum);
+                    } catch (IOException e) {
+                      logger.error("Failed to load SSTable: {}", dataFile, e);
+                    }
+                  });
         }
       }
     } catch (IOException e) {
@@ -262,25 +246,19 @@ public class LSMTree {
     }
   }
 
-  /**
-   * Force flush memtable
-   */
+  /** Force flush memtable */
   public void forceFlush() {
     flushTriggerService.forceFlush();
   }
 
-  /**
-   * Force compaction of a specific level
-   */
+  /** Force compaction of a specific level */
   public void forceCompactLevel(String level) {
     if (compactionService != null) {
       compactionService.forceCompactLevel(level);
     }
   }
 
-  /**
-   * Get statistics about the LSM Tree
-   */
+  /** Get statistics about the LSM Tree */
   public Map<String, Object> getStats() {
     Map<String, Object> stats = new HashMap<>();
     stats.put("memtableSize", memtable.size());
@@ -317,9 +295,7 @@ public class LSMTree {
     return stats;
   }
 
-  /**
-   * Close the LSM Tree
-   */
+  /** Close the LSM Tree */
   public void close() {
     try {
       // Flush memtable before closing
@@ -345,9 +321,7 @@ public class LSMTree {
     }
   }
 
-  /**
-   * Extract sequence number from filename
-   */
+  /** Extract sequence number from filename */
   private int extractSequenceNumber(String filename) {
     try {
       String[] parts = filename.split("_");

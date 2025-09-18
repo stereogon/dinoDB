@@ -12,9 +12,7 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * Service responsible for SSTable compaction and merging
- */
+/** Service responsible for SSTable compaction and merging */
 public class CompactionService {
   private static final Logger logger = LoggerFactory.getLogger(CompactionService.class);
 
@@ -25,7 +23,9 @@ public class CompactionService {
   private final ScheduledExecutorService scheduler;
   private final AtomicInteger sequenceNumber;
 
-  public CompactionService(LSMConfig config, String dataDir,
+  public CompactionService(
+      LSMConfig config,
+      String dataDir,
       Map<String, List<SSTable>> levels,
       AtomicInteger sequenceNumber) {
     this.config = config;
@@ -39,21 +39,18 @@ public class CompactionService {
     }
   }
 
-  /**
-   * Start the compaction scheduler
-   */
+  /** Start the compaction scheduler */
   private void startCompactionScheduler() {
     scheduler.scheduleWithFixedDelay(
         this::checkAndTriggerCompaction,
         config.getCompactionIntervalMs(),
         config.getCompactionIntervalMs(),
         TimeUnit.MILLISECONDS);
-    logger.info("Compaction scheduler started with interval: {}ms", config.getCompactionIntervalMs());
+    logger.info(
+        "Compaction scheduler started with interval: {}ms", config.getCompactionIntervalMs());
   }
 
-  /**
-   * Check if compaction is needed and trigger it
-   */
+  /** Check if compaction is needed and trigger it */
   public void checkAndTriggerCompaction() {
     lock.writeLock().lock();
     try {
@@ -69,9 +66,7 @@ public class CompactionService {
     }
   }
 
-  /**
-   * Check if a level needs compaction
-   */
+  /** Check if a level needs compaction */
   private boolean shouldCompactLevel(String level) {
     List<SSTable> sstables = levels.get(level);
     if (sstables == null || sstables.isEmpty()) {
@@ -96,17 +91,18 @@ public class CompactionService {
     }
 
     if (totalSize >= config.getMaxLevelSizeBytes()) {
-      logger.debug("Level {} total size {} bytes exceeds limit {} bytes",
-          level, totalSize, config.getMaxLevelSizeBytes());
+      logger.debug(
+          "Level {} total size {} bytes exceeds limit {} bytes",
+          level,
+          totalSize,
+          config.getMaxLevelSizeBytes());
       return true;
     }
 
     return false;
   }
 
-  /**
-   * Compact a specific level
-   */
+  /** Compact a specific level */
   private void compactLevel(String level) {
     try {
       List<SSTable> sstables = levels.get(level);
@@ -123,8 +119,8 @@ public class CompactionService {
         return;
       }
 
-      logger.info("Compacting {} SSTables from {} to {}",
-          sstablesToCompact.size(), level, targetLevel);
+      logger.info(
+          "Compacting {} SSTables from {} to {}", sstablesToCompact.size(), level, targetLevel);
 
       // Merge SSTables
       SSTable mergedSSTable = mergeSSTables(sstablesToCompact, targetLevel);
@@ -138,17 +134,18 @@ public class CompactionService {
         sstable.delete();
       }
 
-      logger.info("Successfully compacted {} SSTables from {} to {}",
-          sstablesToCompact.size(), level, targetLevel);
+      logger.info(
+          "Successfully compacted {} SSTables from {} to {}",
+          sstablesToCompact.size(),
+          level,
+          targetLevel);
 
     } catch (Exception e) {
       logger.error("Failed to compact level: {}", level, e);
     }
   }
 
-  /**
-   * Get the target level for compaction
-   */
+  /** Get the target level for compaction */
   private String getTargetLevel(String currentLevel) {
     switch (currentLevel) {
       case "L0":
@@ -162,9 +159,7 @@ public class CompactionService {
     }
   }
 
-  /**
-   * Select SSTables for compaction
-   */
+  /** Select SSTables for compaction */
   private List<SSTable> selectSSTablesForCompaction(List<SSTable> sstables, String level) {
     // For now, select all SSTables in the level
     // In a more sophisticated implementation, we could select based on:
@@ -177,9 +172,7 @@ public class CompactionService {
     return new ArrayList<>(sstables.subList(0, maxToCompact));
   }
 
-  /**
-   * Merge multiple SSTables into one
-   */
+  /** Merge multiple SSTables into one */
   private SSTable mergeSSTables(List<SSTable> sstables, String targetLevel) throws IOException {
     // Collect all entries from all SSTables
     List<SSTableEntry> allEntries = new ArrayList<>();
@@ -228,15 +221,16 @@ public class CompactionService {
     SSTable mergedSSTable = new SSTable(sstablePath, indexPath, targetLevel, seqNum);
     mergedSSTable.writeEntries(allEntries);
 
-    logger.info("Created merged SSTable {}/{} with {} entries and bloom filter",
-        targetLevel, seqNum, allEntries.size());
+    logger.info(
+        "Created merged SSTable {}/{} with {} entries and bloom filter",
+        targetLevel,
+        seqNum,
+        allEntries.size());
 
     return mergedSSTable;
   }
 
-  /**
-   * Force compaction of a specific level
-   */
+  /** Force compaction of a specific level */
   public void forceCompactLevel(String level) {
     lock.writeLock().lock();
     try {
@@ -246,9 +240,7 @@ public class CompactionService {
     }
   }
 
-  /**
-   * Get compaction statistics
-   */
+  /** Get compaction statistics */
   public Map<String, Object> getCompactionStats() {
     lock.readLock().lock();
     try {
@@ -280,9 +272,7 @@ public class CompactionService {
     }
   }
 
-  /**
-   * Shutdown the compaction service
-   */
+  /** Shutdown the compaction service */
   public void shutdown() {
     scheduler.shutdown();
     try {

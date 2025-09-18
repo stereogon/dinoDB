@@ -7,9 +7,7 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
 import org.dinodb.ds.FractalTreeMap;
 import org.dinodb.storage.Memtable;
 
-/**
- * Memtable implementation using FractalTreeMap (B-tree variant)
- */
+/** Memtable implementation using FractalTreeMap (B-tree variant) */
 public class FractalTreeBasedMemtable<K extends Comparable<K>, V> implements Memtable<K, V> {
   private final FractalTreeMap<K, V> fractalTree;
   private final ReadWriteLock lock = new ReentrantReadWriteLock();
@@ -94,10 +92,7 @@ public class FractalTreeBasedMemtable<K extends Comparable<K>, V> implements Mem
     }
   }
 
-  /**
-   * Get all entries in the memtable
-   * Note: This returns a snapshot of the current state
-   */
+  /** Get all entries in the memtable Note: This returns a snapshot of the current state */
   public Set<Map.Entry<K, V>> entrySet() {
     lock.readLock().lock();
     try {
@@ -107,9 +102,7 @@ public class FractalTreeBasedMemtable<K extends Comparable<K>, V> implements Mem
     }
   }
 
-  /**
-   * Get the height of the fractal tree
-   */
+  /** Get the height of the fractal tree */
   public int getTreeHeight() {
     lock.readLock().lock();
     try {
@@ -119,9 +112,7 @@ public class FractalTreeBasedMemtable<K extends Comparable<K>, V> implements Mem
     }
   }
 
-  /**
-   * Validate the tree structure
-   */
+  /** Validate the tree structure */
   public boolean isValidTree() {
     lock.readLock().lock();
     try {
@@ -131,9 +122,7 @@ public class FractalTreeBasedMemtable<K extends Comparable<K>, V> implements Mem
     }
   }
 
-  /**
-   * Get tree statistics
-   */
+  /** Get tree statistics */
   public Map<String, Object> getTreeStats() {
     lock.readLock().lock();
     try {

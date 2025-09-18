@@ -1,11 +1,11 @@
 package org.dinodb.ds;
 
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.BeforeEach;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.Map;
 import java.util.Set;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class FractalTreeMapTest {
   private FractalTreeMap<String, String> tree;
@@ -76,9 +76,12 @@ public class FractalTreeMapTest {
     Set<Map.Entry<String, String>> entries = tree.entrySet();
     assertEquals(3, entries.size());
 
-    assertTrue(entries.stream().anyMatch(e -> e.getKey().equals("key1") && e.getValue().equals("value1")));
-    assertTrue(entries.stream().anyMatch(e -> e.getKey().equals("key2") && e.getValue().equals("value2")));
-    assertTrue(entries.stream().anyMatch(e -> e.getKey().equals("key3") && e.getValue().equals("value3")));
+    assertTrue(
+        entries.stream().anyMatch(e -> e.getKey().equals("key1") && e.getValue().equals("value1")));
+    assertTrue(
+        entries.stream().anyMatch(e -> e.getKey().equals("key2") && e.getValue().equals("value2")));
+    assertTrue(
+        entries.stream().anyMatch(e -> e.getKey().equals("key3") && e.getValue().equals("value3")));
   }
 
   @Test

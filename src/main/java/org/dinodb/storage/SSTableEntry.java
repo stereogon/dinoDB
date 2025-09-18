@@ -3,9 +3,7 @@ package org.dinodb.storage;
 import java.io.Serializable;
 import java.nio.ByteBuffer;
 
-/**
- * Represents a single entry in an SSTable
- */
+/** Represents a single entry in an SSTable */
 public class SSTableEntry implements Serializable {
   private static final long serialVersionUID = 1L;
 
@@ -101,7 +99,8 @@ public class SSTableEntry implements Serializable {
 
   @Override
   public String toString() {
-    return String.format("SSTableEntry{key='%s', valueLen=%d, ts=%d, deleted=%s}",
+    return String.format(
+        "SSTableEntry{key='%s', valueLen=%d, ts=%d, deleted=%s}",
         key, value != null ? value.length : 0, timestamp, isDeleted);
   }
 }
