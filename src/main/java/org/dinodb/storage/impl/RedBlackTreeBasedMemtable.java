@@ -2,12 +2,13 @@ package org.dinodb.storage.impl;
 
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.concurrent.Semaphore;
+import java.util.concurrent.locks.ReadWriteLock;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 import org.dinodb.storage.Memtable;
 
 public class RedBlackTreeBasedMemtable<K extends Comparable<K>, V> implements Memtable<K, V> {
   private final Map<K, V> rbt = new TreeMap<>();
-  private final Semaphore mutex = new Semaphore(1);
+  private final ReadWriteLock lock = new ReentrantReadWriteLock();
   private final int maxSize;
 
   public RedBlackTreeBasedMemtable(int maxSize) {
@@ -16,101 +17,88 @@ public class RedBlackTreeBasedMemtable<K extends Comparable<K>, V> implements Me
 
   @Override
   public void put(K key, V value) {
+    lock.writeLock().lock();
     try {
-      mutex.acquire();
-
       if (rbt.size() == maxSize) {
         throw new IllegalStateException("Memtable is full, consider flushing.");
       }
 
       rbt.put(key, value);
-    } catch (InterruptedException e) {
-      handleThreadInterrupted(e);
     } finally {
-      mutex.release();
+      lock.writeLock().unlock();
     }
   }
 
   @Override
   public V get(K key) {
+    lock.readLock().lock();
     try {
-      mutex.acquire();
       return rbt.get(key);
-    } catch (InterruptedException e) {
-      handleThreadInterrupted(e);
     } finally {
-      mutex.release();
+      lock.readLock().unlock();
     }
-
-    return null;
   }
 
+  @Override
   public V remove(K key) {
+    lock.writeLock().lock();
     try {
-      mutex.acquire();
       return rbt.remove(key);
-    } catch (InterruptedException e) {
-      handleThreadInterrupted(e);
     } finally {
-      mutex.release();
+      lock.writeLock().unlock();
     }
-
-    return null;
   }
 
   @Override
   public boolean containsKey(K key) {
+    lock.readLock().lock();
     try {
-      mutex.acquire();
       return rbt.containsKey(key);
-    } catch (InterruptedException e) {
-      handleThreadInterrupted(e);
     } finally {
-      mutex.release();
+      lock.readLock().unlock();
     }
-
-    return false;
   }
 
+  @Override
   public void clear() {
+    lock.writeLock().lock();
     try {
-      mutex.acquire();
       rbt.clear();
-    } catch (InterruptedException e) {
-      handleThreadInterrupted(e);
     } finally {
-      mutex.release();
+      lock.writeLock().unlock();
     }
   }
 
+  @Override
   public int size() {
+    lock.readLock().lock();
     try {
-      mutex.acquire();
       return rbt.size();
-    } catch (InterruptedException e) {
-      handleThreadInterrupted(e);
     } finally {
-      mutex.release();
+      lock.readLock().unlock();
     }
-
-    return -1;
   }
 
+  @Override
   public boolean isEmpty() {
+    lock.readLock().lock();
     try {
-      mutex.acquire();
       return rbt.isEmpty();
-    } catch (InterruptedException e) {
-      handleThreadInterrupted(e);
     } finally {
-      mutex.release();
+      lock.readLock().unlock();
     }
-
-    return false;
   }
 
-  private void handleThreadInterrupted(InterruptedException e) {
-    Thread.currentThread().interrupt();
-    throw new RuntimeException("Thread was interrupted while trying to acquire the semaphore", e);
+  /**
+   * Get all entries in the memtable
+   * Note: This returns a snapshot of the current state
+   */
+  public java.util.Set<java.util.Map.Entry<K, V>> entrySet() {
+    lock.readLock().lock();
+    try {
+      return new java.util.HashSet<>(rbt.entrySet());
+    } finally {
+      lock.readLock().unlock();
+    }
   }
 }
