@@ -43,3 +43,6 @@ build/
 /.idea/misc.xml
 /.idea/copilot.data.migration.ask.xml
 /.idea/copilot.data.migration.edit.xml
+/data/L0/sstable_1.bloom
+/data/L0/sstable_1.data
+/data/L0/sstable_1.index

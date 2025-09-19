@@ -173,8 +173,16 @@ public class LSMTree {
 
       // Create SSTable
       int seqNum = sequenceNumber.incrementAndGet();
-      String sstablePath = Paths.get(dataDir, "L0", "sstable_" + seqNum + ".data").toString();
-      String indexPath = Paths.get(dataDir, "L0", "sstable_" + seqNum + ".index").toString();
+      // Avoid overwriting an existing SSTable (in case sequence wasn't initialized properly)
+      Path sstDir = Paths.get(dataDir, "L0");
+      Files.createDirectories(sstDir);
+      Path sstablePathP = sstDir.resolve("sstable_" + seqNum + ".data");
+      while (Files.exists(sstablePathP)) {
+        seqNum = sequenceNumber.incrementAndGet();
+        sstablePathP = sstDir.resolve("sstable_" + seqNum + ".data");
+      }
+      String sstablePath = sstablePathP.toString();
+      String indexPath = sstDir.resolve("sstable_" + seqNum + ".index").toString();
 
       SSTable sstable = new SSTable(sstablePath, indexPath, "L0", seqNum);
       sstable.writeEntries(entries);
@@ -222,6 +230,10 @@ public class LSMTree {
       for (String level : Arrays.asList("L0", "L1", "L2")) {
         Path levelDir = Paths.get(dataDir, level);
         if (Files.exists(levelDir)) {
+          // Track max sequence number across existing SSTables so we don't reuse IDs after restart
+          final java.util.concurrent.atomic.AtomicInteger maxSeq =
+              new java.util.concurrent.atomic.AtomicInteger(0);
+
           Files.list(levelDir)
               .filter(path -> path.toString().endsWith(".data"))
               .forEach(
@@ -234,11 +246,21 @@ public class LSMTree {
                       sstable.loadIndex();
                       levels.get(level).add(sstable);
 
+                      // update max sequence
+                      if (seqNum > maxSeq.get()) {
+                        maxSeq.set(seqNum);
+                      }
+
                       logger.info("Loaded SSTable {}/{}", level, seqNum);
                     } catch (IOException e) {
                       logger.error("Failed to load SSTable: {}", dataFile, e);
                     }
                   });
+
+          // Initialize sequenceNumber so next flush uses maxSeq + 1
+          if (maxSeq.get() > sequenceNumber.get()) {
+            sequenceNumber.set(maxSeq.get());
+          }
         }
       }
     } catch (IOException e) {
@@ -291,6 +313,19 @@ public class LSMTree {
       bloomStats.put(level, levelBloomStats);
     }
     stats.put("bloomFilterStats", bloomStats);
+
+    // Compute total entry count across memtable and all SSTables
+    int totalEntries = memtable.size();
+    for (List<SSTable> sstList : levels.values()) {
+      for (SSTable s : sstList) {
+        try {
+          totalEntries += s.getEntryCount();
+        } catch (Exception e) {
+          logger.warn("Failed to get entry count for SSTable {}, continuing", s, e);
+        }
+      }
+    }
+    stats.put("totalEntryCount", totalEntries);
 
     return stats;
   }

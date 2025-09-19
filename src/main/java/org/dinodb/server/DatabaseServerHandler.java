@@ -189,7 +189,18 @@ public class DatabaseServerHandler extends ChannelInboundHandlerAdapter {
   private DatabaseResponse handleSize(DatabaseCommand command) {
     try {
       Map<String, Object> stats = lsmTree.getStats();
-      int size = (Integer) stats.get("memtableSize");
+      // Prefer the aggregated totalEntryCount (memtable + SSTables). Fall back to memtableSize.
+      Number n = null;
+      Object totalObj = stats.get("totalEntryCount");
+      if (totalObj instanceof Number) {
+        n = (Number) totalObj;
+      } else {
+        Object memObj = stats.get("memtableSize");
+        if (memObj instanceof Number) {
+          n = (Number) memObj;
+        }
+      }
+      int size = n != null ? n.intValue() : 0;
       return new DatabaseResponse(
           DatabaseCommand.ResponseType.SUCCESS, "Database size: " + size, stats);
     } catch (Exception e) {

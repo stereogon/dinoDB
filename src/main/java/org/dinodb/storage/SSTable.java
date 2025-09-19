@@ -54,6 +54,9 @@ public class SSTable {
         for (SSTableEntry entry : entries) {
           byte[] serialized = entry.serialize();
 
+          // Remember offset for this entry (point to the size field start)
+          long entryOffset = currentOffset;
+
           // Write entry size (4 bytes)
           ByteBuffer sizeBuffer = ByteBuffer.allocate(4);
           sizeBuffer.putInt(serialized.length);
@@ -67,12 +70,13 @@ public class SSTable {
           // Add to bloom filter
           bloomFilter.add(entry.getKey());
 
-          // Create index entry
-          IndexEntry indexEntry = new IndexEntry(entry.getKey(), currentOffset, serialized.length);
+          // Create index entry pointing to the start of the entry (size field)
+          IndexEntry indexEntry = new IndexEntry(entry.getKey(), entryOffset, serialized.length);
           index.put(entry.getKey(), indexEntry);
 
           // Write index entry
           writeIndexEntry(indexFos, indexEntry);
+          logger.info("Wrote index entry: {}", indexEntry);
 
           currentOffset += serialized.length;
         }
@@ -109,25 +113,27 @@ public class SSTable {
         return null;
       }
 
-      try (FileInputStream fis = new FileInputStream(dataFile.toFile())) {
-        // Skip to the entry position
-        fis.skip(indexEntry.getOffset());
+      try (RandomAccessFile raf = new RandomAccessFile(dataFile.toFile(), "r")) {
+        // Seek to the entry position
+        raf.seek(indexEntry.getOffset());
 
-        // Read entry size
-        byte[] sizeBytes = new byte[4];
-        int bytesRead = fis.read(sizeBytes);
-        if (bytesRead != 4) {
-          throw new IOException("Failed to read entry size");
-        }
+        // Read entry size (4 bytes)
+        int entrySize = raf.readInt();
 
-        ByteBuffer sizeBuffer = ByteBuffer.wrap(sizeBytes);
-        int entrySize = sizeBuffer.getInt();
+        // Sanity checks and logging
+        logger.debug(
+            "Reading SSTable entry for key='{}' at offset={} size={} dataFileSize={}",
+            key,
+            indexEntry.getOffset(),
+            entrySize,
+            Files.size(dataFile));
 
-        // Read entry data
+        // Read the entry bytes fully
         byte[] entryData = new byte[entrySize];
-        bytesRead = fis.read(entryData);
-        if (bytesRead != entrySize) {
-          throw new IOException("Failed to read complete entry data");
+        try {
+          raf.readFully(entryData);
+        } catch (EOFException eof) {
+          throw new IOException("Failed to read complete entry data (EOF)", eof);
         }
 
         return SSTableEntry.deserialize(entryData);

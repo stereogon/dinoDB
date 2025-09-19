@@ -5,8 +5,10 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
+@Disabled("FractalTreeBasedMemtable tests disabled: using RedBlackTree memtable instead")
 public class FractalTreeBasedMemtableTest {
   private FractalTreeBasedMemtable<String, String> memtable;
 

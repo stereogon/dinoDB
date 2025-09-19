@@ -91,6 +91,9 @@ public class FractalTreeMap<K extends Comparable<K>, V> extends AbstractMap<K, V
 
     // Get the child node that should contain the given key
     TreeNode getChildForKey(K key) {
+      if (children.isEmpty()) {
+        return this; // defensive: no children, return current node
+      }
       int index = findInsertIndex(key);
       if (index >= children.size()) {
         index = children.size() - 1;
@@ -157,44 +160,44 @@ public class FractalTreeMap<K extends Comparable<K>, V> extends AbstractMap<K, V
     TreeNode newNode = new TreeNode(node.parent);
     newNode.isLeaf = node.isLeaf();
 
-    // Move half the keys and values to the new node
-    int midIndex = node.keys.size() / 2;
-    for (int i = midIndex; i < node.keys.size(); i++) {
+    // Correct B-tree split logic
+    int origSize = node.keys.size();
+    int mid = origSize / 2; // middle index to promote
+
+    // middle key/value to promote
+    K middleKey = node.keys.get(mid);
+    V middleValue = node.values.get(mid);
+
+    // Move keys/values after mid into newNode
+    for (int i = mid + 1; i < origSize; i++) {
       newNode.keys.add(node.keys.get(i));
       newNode.values.add(node.values.get(i));
     }
 
-    // Remove moved keys from original node
-    for (int i = node.keys.size() - 1; i >= midIndex; i--) {
-      node.keys.remove(i);
-      node.values.remove(i);
-    }
-
-    // Move children if not a leaf
+    // If internal, move children after mid into newNode
     if (!node.isLeaf()) {
-      for (int i = midIndex + 1; i < node.children.size(); i++) {
+      for (int i = mid + 1; i < node.children.size(); i++) {
         TreeNode child = node.children.get(i);
         child.parent = newNode;
         newNode.children.add(child);
       }
+    }
 
-      // Remove moved children from original node
-      for (int i = node.children.size() - 1; i > midIndex; i--) {
+    // Remove moved keys/values from original node (from end down to mid)
+    for (int i = origSize - 1; i >= mid; i--) {
+      node.keys.remove(i);
+      node.values.remove(i);
+    }
+
+    // Remove moved children from original node if not leaf
+    if (!node.isLeaf()) {
+      for (int i = node.children.size() - 1; i >= mid + 1; i--) {
         node.children.remove(i);
       }
     }
 
-    // Get the middle key that will be promoted
-    K middleKey = node.keys.get(node.keys.size() - 1);
-    V middleValue = node.values.get(node.values.size() - 1);
-
-    // Remove the middle key from the original node
-    node.keys.remove(node.keys.size() - 1);
-    node.values.remove(node.values.size() - 1);
-
-    // Insert the middle key into the parent
+    // Insert middle key into parent
     if (node.parent == null) {
-      // Create new root
       TreeNode newRoot = new TreeNode();
       newRoot.isLeaf = false;
       newRoot.keys.add(middleKey);
@@ -205,16 +208,25 @@ public class FractalTreeMap<K extends Comparable<K>, V> extends AbstractMap<K, V
       newNode.parent = newRoot;
       root = newRoot;
     } else {
-      // Insert into existing parent
       TreeNode parent = node.parent;
-      int insertIndex = parent.findInsertIndex(middleKey);
-      parent.insertKeyValue(insertIndex, middleKey, middleValue);
+      // Prefer to insert based on the parent's child index to keep children aligned
+      int nodeIndex = parent.children.indexOf(node);
+      int insertIndex;
+      if (nodeIndex != -1) {
+        insertIndex = nodeIndex;
+      } else {
+        // Fallback: find insert position by key
+        insertIndex = parent.findInsertIndex(middleKey);
+        if (parent.children.isEmpty()) {
+          parent.children.add(node);
+          nodeIndex = parent.children.indexOf(node);
+        }
+      }
 
-      // Insert the new node as a child
+      parent.insertKeyValue(insertIndex, middleKey, middleValue);
       parent.children.add(insertIndex + 1, newNode);
       newNode.parent = parent;
 
-      // Check if parent needs to be split
       if (parent.isFull()) {
         splitNode(parent);
       }
@@ -480,6 +492,13 @@ public class FractalTreeMap<K extends Comparable<K>, V> extends AbstractMap<K, V
 
   // Utility method to get tree height
   public int getHeight() {
+    if (root == null) {
+      return 0;
+    }
+    // Consider empty tree (no keys) to have height 0
+    if (root.isLeaf() && root.keys.isEmpty()) {
+      return 0;
+    }
     return getHeight(root);
   }
 
@@ -506,28 +525,48 @@ public class FractalTreeMap<K extends Comparable<K>, V> extends AbstractMap<K, V
     // Check key count
     if (node.keys.size() > MAX_KEYS_PER_NODE
         || (node != root && node.keys.size() < MIN_KEYS_PER_NODE)) {
+      System.err.println(
+          "isValid failed: key count invalid for node keys="
+              + node.keys
+              + " parent="
+              + (node.parent != null));
+      System.err.println(dumpTree());
       return false;
     }
 
     // Check key ordering
     for (int i = 0; i < node.keys.size() - 1; i++) {
       if (node.keys.get(i).compareTo(node.keys.get(i + 1)) >= 0) {
+        System.err.println("isValid failed: key ordering invalid in node keys=" + node.keys);
+        System.err.println(dumpTree());
         return false;
       }
     }
 
     // Check bounds
     if (minKey != null && !node.keys.isEmpty() && node.keys.get(0).compareTo(minKey) <= 0) {
+      System.err.println(
+          "isValid failed: min bound violated. minKey=" + minKey + " node.keys=" + node.keys);
+      System.err.println(dumpTree());
       return false;
     }
     if (maxKey != null
         && !node.keys.isEmpty()
         && node.keys.get(node.keys.size() - 1).compareTo(maxKey) >= 0) {
+      System.err.println(
+          "isValid failed: max bound violated. maxKey=" + maxKey + " node.keys=" + node.keys);
+      System.err.println(dumpTree());
       return false;
     }
 
     // Check children count
     if (!node.isLeaf() && node.children.size() != node.keys.size() + 1) {
+      System.err.println(
+          "isValid failed: children count mismatch. keys="
+              + node.keys
+              + " childrenCount="
+              + node.children.size());
+      System.err.println(dumpTree());
       return false;
     }
 
@@ -541,5 +580,26 @@ public class FractalTreeMap<K extends Comparable<K>, V> extends AbstractMap<K, V
     }
 
     return true;
+  }
+
+  // Dump tree structure for debugging
+  private String dumpTree() {
+    StringBuilder sb = new StringBuilder();
+    sb.append("Tree dump:\n");
+    dumpNode(root, sb, 0);
+    return sb.toString();
+  }
+
+  private void dumpNode(TreeNode node, StringBuilder sb, int level) {
+    if (node == null) return;
+    sb.append("  ".repeat(Math.max(0, level)))
+        .append("Node keys=")
+        .append(node.keys)
+        .append(" leaf=")
+        .append(node.isLeaf())
+        .append("\n");
+    for (TreeNode child : node.children) {
+      dumpNode(child, sb, level + 1);
+    }
   }
 }
