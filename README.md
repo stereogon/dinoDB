@@ -7,20 +7,17 @@ A Java implementation of a Log-Structured Merge Tree (LSM Tree) database with Wr
 ### Core Components
 
 1. **Memtable Implementation**
-
    - Red-Black Tree based memtable with efficient concurrent access
    - ReadWriteLock for optimal read/write performance
    - Configurable size limits with automatic flushing
 
 2. **Write-Ahead Log (WAL)**
-
    - Durable logging of all operations before memtable updates
    - Automatic recovery on restart
    - Offset tracking for efficient recovery
    - Checksum validation for data integrity
 
 3. **SSTable (Sorted String Table)**
-
    - Immutable on-disk storage format
    - Built-in index for efficient key lookups
    - Support for deletion markers (tombstones)
